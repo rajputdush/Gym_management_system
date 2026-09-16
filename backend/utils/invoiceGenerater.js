@@ -7,7 +7,7 @@ const generateInvoice = (payment,member,plan)=>{
         plan:plan.name,
         amount:plan.price,
         paymentMethod:payment.method,
-        date:new Date(),
+        date:new Date(),   
     };
 };
 
