@@ -83,6 +83,26 @@ export default function MemberPlans() {
               ? Math.round(p.price * (1 - p.discountPercent / 100))
               : p.price;
 
+            // Calculate expiry status for member
+            const now = new Date();
+            const expiry = member?.expiryDate ? new Date(member.expiryDate) : null;
+            let daysLeft = null;
+            let isExpiringSoon = false;
+            let isExpired = false;
+
+            if (expiry) {
+              const diffTime = expiry.getTime() - now.getTime();
+              daysLeft = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+              if (daysLeft <= 7 || now >= expiry) {
+                isExpiringSoon = true;
+              }
+              if (now > expiry) {
+                isExpired = true;
+              }
+            } else {
+              isExpiringSoon = true;
+            }
+
             return (
               <Card
                 key={p._id}
@@ -112,7 +132,43 @@ export default function MemberPlans() {
 
                   {/* Pricing Display */}
                   <div className="mt-4 border-b border-line pb-4">
-                    {claimStatus.hasDiscount ? (
+                    {isCurrentPlan ? (
+                      <div className="space-y-2.5">
+                        <div>
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-ink-soft">Subscribed Plan Base Price</p>
+                          <p className="font-sans text-2xl font-bold tracking-tight text-ink">
+                            ₹{p.price.toLocaleString()}
+                            <span className="text-xs font-normal text-ink-faint"> / {p.duration} days</span>
+                          </p>
+                        </div>
+
+                        {claimStatus.hasDiscount ? (
+                          <div className="rounded-lg border border-rose-200 bg-rose-50/80 p-2.5 space-y-1">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold text-rose-700 flex items-center gap-1">
+                                <Tag size={12} /> {p.discountOffer || "Special Renewal Discount"}
+                              </span>
+                              <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">
+                                {p.discountPercent}% OFF
+                              </span>
+                            </div>
+                            <div className="flex items-baseline gap-2">
+                              <span className="font-sans text-lg font-bold tracking-tight text-primary-700">
+                                Renewal Rate: ₹{discountedPrice.toLocaleString()}
+                              </span>
+                              <span className="text-xs text-ink-faint line-through">₹{p.price.toLocaleString()}</span>
+                            </div>
+                            <p className="text-[11px] font-bold text-rose-700 flex items-center gap-1">
+                              <Clock size={11} /> {claimStatus.label}
+                            </p>
+                          </div>
+                        ) : claimStatus.isExpired ? (
+                          <p className="text-xs font-medium text-neutral-500 flex items-center gap-1">
+                            <Clock size={12} /> Previous offer ({p.discountPercent}% OFF) expired
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : claimStatus.hasDiscount ? (
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="font-sans text-2xl font-bold tracking-tight text-primary-600">
@@ -150,19 +206,46 @@ export default function MemberPlans() {
                         <span className="text-xs font-normal text-ink-faint"> / {p.duration} days</span>
                       </p>
                     )}
-                    <p className="mt-1 text-xs text-ink-faint">Duration: {p.duration} Days Unlimited Access</p>
+                    <p className="mt-1.5 text-xs text-ink-faint">Duration: {p.duration} Days Unlimited Access</p>
                   </div>
                 </div>
 
                 <div className="mt-5 pt-3 border-t border-line">
-                  <Button
-                    className="w-full"
-                    variant={claimStatus.hasDiscount ? "primary" : "secondary"}
-                    onClick={() => setSelectedPlan(p)}
-                  >
-                    <CreditCard size={15} />
-                    {isCurrentPlan ? "Renew Current Plan" : "Claim Offer & Subscribe"}
-                  </Button>
+                  {isCurrentPlan ? (
+                    isExpiringSoon ? (
+                      <Button
+                        className="w-full"
+                        variant={claimStatus.hasDiscount ? "primary" : "secondary"}
+                        onClick={() => setSelectedPlan(p)}
+                      >
+                        <CreditCard size={15} />
+                        {isExpired ? "Renew Expired Membership" : "Renew Current Plan"}
+                      </Button>
+                    ) : (
+                      <div className="space-y-1 text-center">
+                        <Button
+                          className="w-full opacity-70 cursor-not-allowed"
+                          variant="secondary"
+                          disabled
+                        >
+                          <CheckCircle size={15} className="text-emerald-600" />
+                          Plan Active ({daysLeft} Days Left)
+                        </Button>
+                        <p className="text-[11px] text-ink-faint">
+                          Renewal unlocks when membership is within 7 days of expiry
+                        </p>
+                      </div>
+                    )
+                  ) : (
+                    <Button
+                      className="w-full"
+                      variant={claimStatus.hasDiscount ? "primary" : "secondary"}
+                      onClick={() => setSelectedPlan(p)}
+                    >
+                      <CreditCard size={15} />
+                      {claimStatus.hasDiscount ? "Claim Offer & Switch Plan" : "Switch to Plan"}
+                    </Button>
+                  )}
                 </div>
               </Card>
             );

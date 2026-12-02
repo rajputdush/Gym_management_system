@@ -155,7 +155,7 @@ async function getTrainerDetails(req, res) {
 async function getMyProfile(req, res) {
     try {
         const userId = req.user._id;
-        const userDetails = await User.findById(userId).select('name email role');
+        const userDetails = await User.findById(userId).select('name email role createdAt');
         if (!userDetails) {
             return res.status(404).json({ message: "User not found" });
         }

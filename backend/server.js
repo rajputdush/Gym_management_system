@@ -1,14 +1,18 @@
+require("dotenv").config();
 const connectToMongo = require('./config/db');
 const express = require('express');
-require("dotenv").config({ path: "./config/.env" });
 var cors = require('cors');
 
 connectToMongo();
 
 const app = express();
-const port = 5000;
+const port = process.env.PORT || 5000;
 
-app.use(cors());
+const allowedOrigins = process.env.FRONTEND_URL
+    ? process.env.FRONTEND_URL.split(",").map((origin) => origin.trim().replace(/\/+$/, ""))
+    : null;
+
+app.use(cors(allowedOrigins ? { origin: allowedOrigins } : undefined));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
